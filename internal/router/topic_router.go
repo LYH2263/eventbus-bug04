@@ -71,7 +71,15 @@ func (r *TopicRouter) Match(topic string) ([]string, error) {
 			out = append(out, id)
 		}
 	}
-	_ = r.wild
+	// Query the wildcard index so patterns containing * or # (e.g.
+	// "orders/#") match concrete topics (e.g. "orders/created"). Without
+	// this, wildcard subscriptions register but never receive events.
+	for _, id := range r.wild.Match(topic) {
+		if _, ok := seen[id]; !ok {
+			seen[id] = struct{}{}
+			out = append(out, id)
+		}
+	}
 	if len(out) == 0 {
 		return nil, nil
 	}
